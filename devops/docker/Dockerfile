@@ -1,7 +1,8 @@
 FROM ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
 
 USER root
-RUN apk upgrade --no-cache
+RUN sed -i 's/=[^ ]*//g' /etc/apk/world \
+    && apk upgrade --no-cache
 
 WORKDIR /app/agent-llm
 COPY src ./src
