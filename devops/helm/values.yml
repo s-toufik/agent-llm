@@ -1,0 +1,71 @@
+port: 4000
+user: 65532
+
+writablePaths:
+  - /tmp
+
+env:
+  APP_ENV: deploy
+  LITELLM_MODE: PRODUCTION
+  DISABLE_SCHEMA_UPDATE: "true"
+  UI_USERNAME: admin
+  LOCAL_LLM_URL: http://llm.llm.svc:8080/v1
+
+secretEnv:
+  LITELLM_MASTER_KEY: {secret: agent-llm-keys, key: LITELLM_MASTER_KEY}
+  UI_PASSWORD: {secret: agent-llm-keys, key: UI_PASSWORD}
+  NVIDIA_API_KEY: {secret: agent-llm-keys, key: NVIDIA_API_KEY}
+  GROQ_API_KEY: {secret: agent-llm-keys, key: GROQ_API_KEY}
+  GEMINI_API_KEY: {secret: agent-llm-keys, key: GEMINI_API_KEY}
+  LLM_KEY_AGENTS: {secret: agent-llm-keys, key: LLM_KEY_AGENTS}
+  LLM_KEY_OPEN_WEBUI: {secret: agent-llm-keys, key: LLM_KEY_OPEN_WEBUI}
+
+probes:
+  startup:
+    httpGet:
+      path: /health/liveliness
+      port: http
+    periodSeconds: 5
+    failureThreshold: 60
+  readiness:
+    httpGet:
+      path: /health/readiness
+      port: http
+    periodSeconds: 15
+  liveness:
+    httpGet:
+      path: /health/liveliness
+      port: http
+    periodSeconds: 30
+    failureThreshold: 5
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 1536Mi
+
+migrations:
+  command: [/app/docker-entrypoint.sh, migrations]
+
+cronJobs:
+  clients:
+    schedule: "*/5 * * * *"
+    command: [python, -m, bootstrap.application.clients_application]
+    activeDeadlineSeconds: 120
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+
+metrics:
+  path: /metrics/
+
+ingressFrom:
+  - apps
+  - chat
+  - consoles
+  - monitoring

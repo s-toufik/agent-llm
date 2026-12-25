@@ -1,0 +1,67 @@
+[importlinter]
+root_packages =
+    agent_llm
+    bootstrap
+include_external_packages = True
+
+[importlinter:contract:the-hexagon-s-layers]
+name = The hexagon's layers: adapter, then application, then domain
+type = layers
+containers =
+    agent_llm
+layers =
+    adapter
+    application
+    domain
+
+[importlinter:contract:the-domain-and-application-import-no-framework]
+name = The domain and the application import no framework
+type = forbidden
+source_modules =
+    agent_llm.domain
+    agent_llm.application
+forbidden_modules =
+    litellm
+    fastapi
+    httpx
+    pydantic
+    yaml
+allow_indirect_imports = True
+
+[importlinter:contract:outbound-adapters-never-import-inbound-adapters]
+name = Outbound adapters never import inbound adapters
+type = forbidden
+source_modules =
+    agent_llm.adapter.outbound
+forbidden_modules =
+    agent_llm.adapter.inbound
+
+[importlinter:contract:the-gateway-never-imports-the-composition-root]
+name = The gateway never imports the composition root
+type = forbidden
+source_modules =
+    agent_llm
+forbidden_modules =
+    bootstrap
+allow_indirect_imports = True
+
+[importlinter:contract:only-the-inbound-hook-imports-litellm]
+name = Only the inbound hook imports LiteLLM and FastAPI
+type = forbidden
+source_modules =
+    agent_llm.adapter.outbound
+    bootstrap
+forbidden_modules =
+    litellm
+    fastapi
+allow_indirect_imports = True
+
+[importlinter:contract:nothing-imports-the-src-folder-as-a-package]
+name = Nothing imports the src folder as a package
+type = forbidden
+source_modules =
+    agent_llm
+    bootstrap
+forbidden_modules =
+    src
+allow_indirect_imports = True

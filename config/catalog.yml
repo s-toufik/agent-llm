@@ -1,0 +1,56 @@
+providers:
+  nvidia:
+    route: nvidia_nim
+    key_env: NVIDIA_API_KEY
+    timeout_seconds: 40
+    thinking: {style: switch}
+  groq:
+    route: groq
+    key_env: GROQ_API_KEY
+    timeout_seconds: 40
+    thinking: {style: effort}
+  google:
+    route: gemini
+    key_env: GEMINI_API_KEY
+    timeout_seconds: 40
+    thinking: {style: effort}
+  local:
+    route: openai
+    api_base: os.environ/LOCAL_LLM_URL
+    timeout_seconds: 110
+    thinking: {style: switch}
+models:
+  - {provider: nvidia, id: nvidia/nemotron-3.5-lightning-30b-a3b}
+  - {provider: nvidia, id: nvidia/nemotron-3.5-super-vl-120b-a12b}
+  - {provider: nvidia, id: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning}
+  - {provider: nvidia, id: thinkingmachines/inkling-2-small}
+  - {provider: nvidia, id: thinkingmachines/inkling-2-mini}
+  - {provider: nvidia, id: poolside/laguna-xs-2.1}
+  - {provider: groq, id: openai/gpt-oss-120b, thinking: {style: effort, when_off: low}}
+  - {provider: groq, id: openai/gpt-oss-20b, thinking: {style: effort, when_off: low}}
+  - {provider: groq, id: qwen/qwen3.8-27b}
+  - {provider: google, id: gemini-3.5-flash-lite}
+  - {provider: google, id: gemini-3.1-flash-lite}
+  - {provider: google, id: gemini-3-flash-preview}
+  - {provider: google, id: gemini-3.6-flash}
+  - {provider: google, id: gemini-3.8-flash}
+  - {provider: local, id: qwen3.5-0.8b}
+fallbacks:
+  - nvidia/nemotron-3.5-lightning-30b-a3b
+  - google/gemini-3.5-flash-lite
+  - groq/gpt-oss-120b
+  - local/qwen3.5-0.8b
+speech:
+  whisper:
+    mode: audio_transcription
+    chain:
+      - {provider: groq, id: whisper-large-v3-turbo}
+      - {provider: groq, id: whisper-large-v3}
+  voice:
+    mode: audio_speech
+    chain:
+      - {provider: google, id: gemini-3.8-flash-lite-tts}
+      - {provider: google, id: gemini-3.8-flash-tts}
+routing:
+  cooldown_seconds: 60
+  allowed_fails: 1

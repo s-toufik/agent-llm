@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-llm"
+version = "1.0.0"
+authors = [
+    { name = "Toufik Saouchi" },
+]
+description = "LLM gateway: one OpenAI-compatible endpoint over NVIDIA, Groq, Google and the local models, built on LiteLLM"
+readme = "Readme.md"
+requires-python = ">=3.13"
+keywords = ["llm", "gateway", "litellm", "openai-compatible", "fallback", "reasoning", "agent"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+    "Private :: Do Not Upload",
+]
+license = "MIT"
+dependencies = [
+    "litellm[proxy]==1.115.0",
+    "prometheus-client",
+    "httpx",
+    "pydantic>=2",
+    "python-dotenv",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-xdist>=3.6.0",
+    "ruff",
+    "ty",
+    "pre-commit",
+    "import-linter>=2.17",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "UP", "I"]
+ignore = [
+    "E501",
+    "BLE001",
+]
+
+[tool.ty.src]
+include = ["src"]
+exclude = [".venv", "tests"]
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[project.urls]
+Homepage = "https://github.com/s-toufik/agent-llm"
+Repository = "https://github.com/s-toufik/agent-llm"
+Issues = "https://github.com/s-toufik/agent-llm/issues"
+
+[tool.uv]
+override-dependencies = ["rich>=14.2"]

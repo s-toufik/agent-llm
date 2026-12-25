@@ -1,0 +1,2 @@
+class InvalidCatalog(ValueError):
+    pass

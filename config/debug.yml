@@ -1,0 +1,13 @@
+catalog: catalog.yml
+litellm:
+  config: .cache/litellm.yaml
+  launcher: [litellm]
+  port: 4000
+  workers: 1
+  master_key_env: LITELLM_MASTER_KEY
+  spend_logs_retention: 7d
+clients:
+  gateway_url: http://127.0.0.1:4000
+  keys:
+    - {alias: agents, key_env: LLM_KEY_AGENTS}
+    - {alias: open-webui, key_env: LLM_KEY_OPEN_WEBUI}
