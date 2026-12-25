@@ -12,7 +12,7 @@ overrides = [{ name = "rich", specifier = ">=14.2" }]
 
 [[package]]
 name = "agent-llm"
-version = "1.0.0"
+version = "1.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
