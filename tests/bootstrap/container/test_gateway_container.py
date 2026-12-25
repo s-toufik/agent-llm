@@ -2,7 +2,7 @@ import pytest
 import yaml
 
 from bootstrap.configuration import ProcessSettings
-from bootstrap.constant import PROMETHEUS, THINKING_HOOK
+from bootstrap.constant import ANSWERED_BY_HOOK, PROMETHEUS, THINKING_HOOK
 from bootstrap.container import GatewayContainer
 
 
@@ -10,7 +10,11 @@ def test_the_gateway_renders_its_catalog_with_the_hooks(settings: ProcessSetting
     path = GatewayContainer(settings).render_gateway_config()
 
     document = yaml.safe_load(path.read_text())
-    assert document["litellm_settings"]["callbacks"] == [PROMETHEUS, THINKING_HOOK]
+    assert document["litellm_settings"]["callbacks"] == [
+        PROMETHEUS,
+        THINKING_HOOK,
+        ANSWERED_BY_HOOK,
+    ]
     assert document["router_settings"]["model_group_alias"]["default"]["model"] == (
         "nvidia/nemotron-3.5-lightning-30b-a3b"
     )
