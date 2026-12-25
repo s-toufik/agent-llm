@@ -4,13 +4,18 @@ from typing import Self
 
 import httpx
 
-from agent_llm.adapter.inbound.litellm import ThinkingHook
+from agent_llm.adapter.inbound.litellm import AnsweredByHook, ThinkingHook
 from agent_llm.adapter.outbound.catalog import YamlCatalogSource
 from agent_llm.adapter.outbound.litellm import LiteLlmClientKeys, LiteLlmConfigFile, LiteLlmSettings
-from agent_llm.application.use_case import ReconcileClients, RenderGatewayConfig, ShapeRequest
+from agent_llm.application.use_case import (
+    NameAnsweringModel,
+    ReconcileClients,
+    RenderGatewayConfig,
+    ShapeRequest,
+)
 from agent_llm.domain.model import Catalog, Client
 from bootstrap.configuration import GatewayConfiguration, ProcessSettings
-from bootstrap.constant import PROMETHEUS, THINKING_HOOK
+from bootstrap.constant import ANSWERED_BY_HOOK, PROMETHEUS, THINKING_HOOK
 
 
 class GatewayContainer:
@@ -38,7 +43,7 @@ class GatewayContainer:
         litellm = self.configuration.litellm
         settings = LiteLlmSettings(
             master_key_env=litellm.master_key_env,
-            callbacks=(PROMETHEUS, THINKING_HOOK),
+            callbacks=(PROMETHEUS, THINKING_HOOK, ANSWERED_BY_HOOK),
             spend_logs_retention=litellm.spend_logs_retention,
         )
         return RenderGatewayConfig(self.catalog_source, LiteLlmConfigFile(litellm.config, settings))
@@ -50,6 +55,14 @@ class GatewayContainer:
     @cached_property
     def thinking_hook(self) -> ThinkingHook:
         return ThinkingHook(self.shape_request)
+
+    @cached_property
+    def name_answering_model(self) -> NameAnsweringModel:
+        return NameAnsweringModel(self.catalog)
+
+    @cached_property
+    def answered_by_hook(self) -> AnsweredByHook:
+        return AnsweredByHook(self.name_answering_model)
 
     def launch_command(self) -> list[str]:
         litellm = self.configuration.litellm
