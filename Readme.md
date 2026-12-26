@@ -15,6 +15,7 @@ The homelab's LLM gateway: one OpenAI-compatible endpoint in front of NVIDIA, Gr
                                               ▼
                                    agent-llm  /v1  (LiteLLM proxy)
                                    │  ThinkingHook: reasoning_effort ─► the chosen provider's dialect
+                                   │  AnsweredByHook: x-agent-llm-model ─► the model that answered
                                    │  router: the model first, then the fallbacks, 60 s cooldown
                                    ├──► NVIDIA NIM      nvidia/<model>
                                    ├──► Groq            groq/<model>, whisper
@@ -70,7 +71,7 @@ curl -s http://<host>:4000/v1/chat/completions \
 ```
 
 - `model` is a name from `GET /v1/models`, or `default` for the catalog's first model. `default` works but is not listed.
-- The response header `x-litellm-model-api-base` tells which provider answered, so a fallback is visible.
+- The response header `x-agent-llm-model` names the model that answered, with its catalog name: `groq/gpt-oss-20b`, or `nvidia/nemotron-3.5-lightning-30b-a3b` when a fallback answered for it. A streamed answer carries it too. The body's `model` stays the name you asked for.
 - A model that fails (an error or a timeout) is skipped for 60 s after one failure, and the call goes to the next model of its chain.
 
 ### Models and fallbacks
@@ -142,7 +143,7 @@ LiteLLM logs each call. Its Prometheus metrics, at `/metrics/`, include `litellm
 
 ### How it is built
 
-The image is LiteLLM's official image with this package on its `PYTHONPATH`. At start-up the package renders LiteLLM's configuration from the catalog, then becomes the LiteLLM proxy; LiteLLM loads the thinking hook from the rendered file.
+The image is LiteLLM's official image with this package on its `PYTHONPATH`. At start-up the package renders LiteLLM's configuration from the catalog, then becomes the LiteLLM proxy; LiteLLM loads the two hooks from the rendered file.
 
 ```text
   bootstrap/application/                 agent_llm/
@@ -150,6 +151,7 @@ The image is LiteLLM's official image with this package on its `PYTHONPATH`. At 
   gateway_application ── render ──────►  RenderGatewayConfig ──► CatalogSource (YamlCatalogSource) ──► Catalog
      then exec LiteLLM                                       └──► GatewayConfigSink (LiteLlmConfigFile)
   litellm_hooks.thinking ─────────────►  ThinkingHook (CustomLogger) ──► ShapeRequest ──► Model.thinking.shape(level)
+  litellm_hooks.answered_by ──────────►  AnsweredByHook (CustomLogger) ──► NameAnsweringModel ──► Catalog.chat_model_at(route)
   clients_application ────────────────►  ReconcileClients ──► ClientKeys (LiteLlmClientKeys, the admin API)
 ```
 
@@ -162,15 +164,15 @@ The project targets Python 3.13, LiteLLM's image's Python, and is tested on 3.14
 | Path | Holds |
 |---|---|
 | `src/agent_llm/domain/` | the models above, `InvalidCatalog` and `UnknownThinking` |
-| `src/agent_llm/application/use_case/` | `RenderGatewayConfig`, `ShapeRequest`, `ReconcileClients` |
-| `src/agent_llm/application/port/` | inbound: the three use cases; outbound: `CatalogSource`, `GatewayConfigSink`, `ClientKeys` |
-| `src/agent_llm/adapter/inbound/litellm/` | `ThinkingHook`: validates `reasoning_effort` before routing and shapes each provider attempt |
+| `src/agent_llm/application/use_case/` | `RenderGatewayConfig`, `ShapeRequest`, `NameAnsweringModel`, `ReconcileClients` |
+| `src/agent_llm/application/port/` | inbound: the four use cases; outbound: `CatalogSource`, `GatewayConfigSink`, `ClientKeys` |
+| `src/agent_llm/adapter/inbound/litellm/` | `ThinkingHook`: validates `reasoning_effort` before routing and shapes each provider attempt; `AnsweredByHook`: adds `x-agent-llm-model` to every chat answer |
 | `src/agent_llm/adapter/outbound/catalog/` | the catalog's schema, `CatalogMapper` and `YamlCatalogSource` |
 | `src/agent_llm/adapter/outbound/litellm/` | `LiteLlmConfigFile` (the catalog as LiteLLM's YAML) and `LiteLlmClientKeys` |
 | `src/bootstrap/` | `ProcessSettings`, `GatewayConfiguration`, `GatewayContainer` and the three entry points |
 | `config/` | `catalog.yml`, `debug.yml`, `deploy.yml` |
 | `devops/docker/Dockerfile`, `devops/helm/values.yml` | the image, and the values for the app chart: secrets, probes, migrations, the `clients` cron job |
-| `tests/` | mirrors `src/`; `test_thinking_routing.py` sends real calls through LiteLLM's router to a fake provider, `tests/devops/` keeps the release files in step |
+| `tests/` | mirrors `src/`; `test_thinking_routing.py` sends real calls through LiteLLM's router to a fake provider, `test_answered_by_proxy.py` runs the LiteLLM proxy with a failing first model and checks the fallback is named, `tests/devops/` keeps the release files in step |
 
 ### Add a model, a provider or a client
 
